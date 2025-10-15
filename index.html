@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello Doctor</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(120deg, #89f7fe, #66a6ff);
+        color: #333;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        padding: 30px;
+        width: 90%;
+        max-width: 450px;
+        text-align: center;
+        display: none;
+        transition: all 0.5s ease;
+    }
+
+    .active {
+        display: block;
+    }
+
+    h1 {
+        color: #0078ff;
+    }
+
+    input, button {
+        width: 90%;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+    }
+
+    button {
+        background-color: #0078ff;
+        color: white;
+        cursor: pointer;
+        border: none;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background-color: #005ecb;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        font-size: 14px;
+    }
+
+    th {
+        background-color: #0078ff;
+        color: white;
+    }
+
+    #downloadBtn {
+        background-color: #28a745;
+        margin-top: 10px;
+    }
+
+    #downloadBtn:hover {
+        background-color: #218838;
+    }
+
+    #viewAllBtn {
+        background-color: #ff9800;
+    }
+
+    #viewAllBtn:hover {
+        background-color: #e68900;
+    }
+</style>
+</head>
+<body>
+
+<!-- Page 1 -->
+<div class="container active" id="page1">
+    <h1>👩‍⚕️ Hello Doctor</h1>
+    <p>Welcome! Let's manage your patient records efficiently.</p>
+    <button onclick="goToPage(2)">Next ➡️</button>
+</div>
+
+<!-- Page 2 -->
+<div class="container" id="page2">
+    <h1>Patient Entry</h1>
+    <input type="text" id="name" placeholder="Enter Patient Name" required>
+    <input type="date" id="date" required>
+    <input type="tel" id="phone" placeholder="Enter Phone Number" required>
+    <input type="text" id="location" placeholder="Enter Location" required>
+    <button onclick="savePatient()">Save Record</button>
+    <button id="viewAllBtn" onclick="goToPage(4)">📋 View All Patients</button>
+    <button onclick="goToPage(3)">View Repeated Report 📈</button>
+</div>
+
+<!-- Page 3 (Repeated Patients Report) -->
+<div class="container" id="page3">
+    <h1>Repeated Patients Report</h1>
+    <table id="reportTable">
+        <thead>
+            <tr>
+                <th>Patient Name</th>
+                <th>Visits</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <button id="downloadBtn" onclick="downloadCSV()">⬇️ Download CSV</button>
+    <button onclick="goToPage(2)">⬅️ Back</button>
+</div>
+
+<!-- Page 4 (All Patients List) -->
+<div class="container" id="page4">
+    <h1>All Patients List</h1>
+    <table id="allPatientsTable">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Phone</th>
+                <th>Location</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <button onclick="goToPage(2)">⬅️ Back</button>
+</div>
+
+<script>
+    // Navigate between pages
+    function goToPage(pageNumber) {
+        document.querySelectorAll('.container').forEach(div => div.classList.remove('active'));
+        document.getElementById(`page${pageNumber}`).classList.add('active');
+        if (pageNumber === 3) generateReport();
+        if (pageNumber === 4) showAllPatients();
+    }
+
+    // Save new patient record
+    function savePatient() {
+        const name = document.getElementById('name').value.trim();
+        const date = document.getElementById('date').value;
+        const phone = document.getElementById('phone').value.trim();
+        const location = document.getElementById('location').value.trim();
+
+        if (!name || !date || !phone || !location) {
+            alert('⚠️ Please fill in all fields!');
+            return;
+        }
+
+        const record = { name, date, phone, location };
+        let patients = JSON.parse(localStorage.getItem('patients')) || [];
+        patients.push(record);
+        localStorage.setItem('patients', JSON.stringify(patients));
+
+        alert('✅ Record Saved Successfully!');
+        document.getElementById('name').value = '';
+        document.getElementById('date').value = '';
+        document.getElementById('phone').value = '';
+        document.getElementById('location').value = '';
+    }
+
+    let repeatedData = [];
+
+    // Generate report of repeated patients
+    function generateReport() {
+        const tableBody = document.querySelector('#reportTable tbody');
+        tableBody.innerHTML = '';
+        repeatedData = [];
+
+        const patients = JSON.parse(localStorage.getItem('patients')) || [];
+        const visitCount = {};
+
+        patients.forEach(p => {
+            visitCount[p.name] = (visitCount[p.name] || 0) + 1;
+        });
+
+        const repeated = Object.entries(visitCount).filter(([_, count]) => count > 1);
+
+        if (repeated.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 2;
+            cell.textContent = 'No repeated patients yet.';
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+        } else {
+            repeated.forEach(([name, count]) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${name}</td><td>${count}</td>`;
+                tableBody.appendChild(row);
+                repeatedData.push({ name, visits: count });
+            });
+        }
+    }
+
+    // Download repeated patients as CSV
+    function downloadCSV() {
+        if (repeatedData.length === 0) {
+            alert("⚠️ No repeated patients to download!");
+            return;
+        }
+
+        let csv = "Patient Name,Visits\n";
+        repeatedData.forEach(item => {
+            csv += `${item.name},${item.visits}\n`;
+        });
+
+        const blob = new Blob([csv], { type: "text/csv" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "Repeated_Patients_Report.csv";
+        link.click();
+    }
+
+    // Show all saved patient records
+    function showAllPatients() {
+        const tableBody = document.querySelector('#allPatientsTable tbody');
+        tableBody.innerHTML = '';
+
+        const patients = JSON.parse(localStorage.getItem('patients')) || [];
+
+        if (patients.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 4;
+            cell.textContent = 'No patients recorded yet.';
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+            return;
+        }
+
+        patients.forEach(p => {
+            const row = document.createElement('tr');
+            row.innerHTML = `<td>${p.name}</td><td>${p.date}</td><td>${p.phone}</td><td>${p.location}</td>`;
+            tableBody.appendChild(row);
+        });
+    }
+</script>
+
+</body>
+</html>
